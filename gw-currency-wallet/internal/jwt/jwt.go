@@ -1,0 +1,67 @@
+package jwt
+
+import (
+	"errors"
+	"fmt"
+	"gw-currency-wallet/internal/models"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// SR: не понимаю куда лучше класть jwt в pkg или internal
+// потому что код создания jwt как будто общий, отличается только принимаемой структурой и опциями
+// но я в таком случае не знаю как дать кастомную структуру в код генерации jwt, чтобы он заполнял и использовал нужные поля, Subject например
+
+type JWTHelper struct {
+	jwtSecret []byte
+	ttl       time.Duration
+}
+
+type Claims struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	jwt.RegisteredClaims
+}
+
+func NewJWTHelper(cfg JwtConfig) *JWTHelper {
+	return &JWTHelper{jwtSecret: []byte(cfg.SecretKey), ttl: cfg.TTL}
+}
+
+func (helper *JWTHelper) ValidateJWT(tokenString string) (*Claims, error) {
+	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			//helper.log.Error().Msg("unexpected signing method")
+			return nil, fmt.Errorf("unexpected signing method")
+		}
+		return helper.jwtSecret, nil
+	})
+	//helper.log.Info().Msg(fmt.Sprintf("ТОКЕН пришедший клэимс %v", *token))
+	//helper.log.Err(err)
+	if err != nil {
+		if errors.Is(err, jwt.ErrTokenExpired) {
+			return nil, fmt.Errorf("token expired")
+		}
+		return nil, fmt.Errorf("invalid token")
+	}
+	claims, ok := token.Claims.(*Claims)
+	//helper.log.Info().Msg(fmt.Sprintf("Клэимс %v и флаг успеха %t токен.Валид %t", claims, ok, token.Valid))
+	if ok && token.Valid {
+		return claims, nil
+	}
+	return nil, fmt.Errorf("invalid token")
+}
+
+func (helper *JWTHelper) GenerateJWT(user models.User) (string, error) {
+	claims := Claims{
+		Email:    user.Email,
+		Username: user.Username,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   user.Username,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(helper.ttl)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString(helper.jwtSecret)
+}

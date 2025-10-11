@@ -1,0 +1,1 @@
+select withdraw_balance($1, $2);

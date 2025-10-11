@@ -1,0 +1,1 @@
+select usd, rub, eur from currency;
