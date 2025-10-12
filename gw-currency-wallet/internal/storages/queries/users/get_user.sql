@@ -1,0 +1,1 @@
+select email, hashed_password from users where username = $1;
