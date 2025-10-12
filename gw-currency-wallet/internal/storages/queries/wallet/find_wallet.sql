@@ -1,0 +1,1 @@
+select usd, rub, eur from wallet where user_id = $1;

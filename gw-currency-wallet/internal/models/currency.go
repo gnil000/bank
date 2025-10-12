@@ -4,8 +4,8 @@ const (
 	Operation_type_deposit  = "DEPOSIT"
 	Operation_type_withdraw = "WITHDRAW"
 	Currency_USD            = "USD"
-	Currency_RUB            = "USD"
-	Currency_EUR            = "USD"
+	Currency_RUB            = "RUB"
+	Currency_EUR            = "EUR"
 )
 
 type Currency struct {
