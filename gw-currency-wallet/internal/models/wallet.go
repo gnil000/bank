@@ -10,22 +10,22 @@ type GetBalanceResponse struct {
 	Balance Balance `json:"balance"`
 }
 
-type RefillAccountRequest struct {
+type DepositBalanceRequest struct {
 	Amount   float32 `json:"amount"`
 	Currency string  `json:"currency"`
 }
 
-type RefillAccountResponse struct {
+type DepositBalanceResponse struct {
 	Message string  `json:"message"`
 	Balance Balance `json:"new_balance"`
 }
 
-type WithdrawalFundsRequest struct {
+type WithdrawBalanceRequest struct {
 	Amount   float32 `json:"amount"`
 	Currency string  `json:"currency"`
 }
 
-type WithdrawalFundsResponse struct {
+type WithdrawBalanceResponse struct {
 	Message string  `json:"message"`
 	Balance Balance `json:"new_balance"`
 }

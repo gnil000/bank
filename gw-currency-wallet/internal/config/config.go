@@ -4,7 +4,9 @@ import (
 	_ "embed"
 	"errors"
 	"gw-currency-wallet/internal/httpserver"
+	"gw-currency-wallet/internal/jwt"
 	"gw-currency-wallet/pkg/client/postgresql"
+	"gw-currency-wallet/pkg/logger"
 	"log"
 	"os"
 	"strings"
@@ -19,8 +21,11 @@ const (
 type Config struct {
 	App      string                  `yaml:"app"`
 	Stack    string                  `yaml:"stack"`
+	Version  string                  `yaml:"version"`
 	Database DB                      `yaml:"db"`
 	Server   httpserver.ServerConfig `yaml:"server"`
+	Logging  logger.LoggerConfig     `yaml:"logging"`
+	Security jwt.JwtConfig           `yaml:"security"`
 }
 
 type DB struct {

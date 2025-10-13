@@ -1,9 +1,9 @@
 -- +goose up
 -- +goose statementbegin
-create or replace function deposit_balance(u_id uuid, u_amount money, u_currency text) --numeric
-returns void as $$
+create or replace function deposit_balance(u_id uuid, u_amount numeric, u_currency text)
+returns wallet as $$
 declare
-    current_balance money; --numeric(20,2)
+    current_balance numeric;
 begin
 
     case u_currency
@@ -14,7 +14,7 @@ begin
         when 'eur' then
             select eur into current_balance from wallet where user_id = u_id;
         else
-            raise exception 'Unsupported currency: %', u_currency
+            raise exception 'unsupported currency: %', u_currency
                 using errcode = '22023';
     end case;
 
@@ -32,7 +32,7 @@ begin
             update wallet set eur = current_balance + u_amount, updated = now(), last_operation = 'deposit' where user_id = u_id;
     end case;
 
-    return;
+    return query select USD, RUB, EUR from wallet where user_id = u_id;
 end;
 $$ language plpgsql;
 -- +goose statementend

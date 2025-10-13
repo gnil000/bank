@@ -1,7 +1,7 @@
 -- +goose up
 -- +goose statementbegin
 create or replace function withdraw_balance(u_id uuid, u_amount numeric, u_currency text)
-returns void as $$
+returns wallet as $$
 declare
     current_balance numeric;
     after_balance numeric;
@@ -15,7 +15,7 @@ begin
         when 'eur' then
             select eur into current_balance from wallet where user_id = u_id;
         else
-            raise exception 'Unsupported currency: %', u_currency
+            raise exception 'unsupported currency: %', u_currency
                 using errcode = '22023';
     end case;
 
@@ -39,7 +39,7 @@ begin
             update wallet set eur = after_balance, updated = now(), last_operation = 'withdraw' where user_id = u_id;
     end case;
 
-    return;
+    return query select USD, RUB, EUR from wallet where user_id = u_id;
 end;
 $$ language plpgsql;
 -- +goose statementend

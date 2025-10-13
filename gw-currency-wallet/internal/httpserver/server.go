@@ -2,12 +2,11 @@ package httpserver
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
+	"time"
+
+	"github.com/pkg/errors"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
@@ -23,12 +22,15 @@ const (
 )
 
 type Server interface {
-	Serve(ctx context.Context)
+	Start(ctx context.Context)
+	Stop(ctx context.Context)
 	AddSwagger()
 	AddMiddleware(middleware gin.HandlerFunc)
+	GetShutdownTimeout() time.Duration
 }
 
 type server struct {
+	srv    *http.Server
 	logger zerolog.Logger
 	router *gin.Engine
 	config *ServerConfig
@@ -36,36 +38,32 @@ type server struct {
 
 func NewServer(engine *gin.Engine, config *ServerConfig) Server {
 	log := logger.WithModule(logger.GetLogger(), module)
-	return &server{router: engine, config: config, logger: log}
+	srv := &http.Server{
+		Addr:              fmt.Sprintf(":%d", config.Port),
+		Handler:           engine.Handler(),
+		ReadTimeout:       config.ReadTimeout,
+		WriteTimeout:      config.WriteTimeout,
+		ReadHeaderTimeout: config.ReadHeaderTimeout,
+		IdleTimeout:       config.IdleTimeout,
+	}
+	return &server{router: engine, config: config, logger: log, srv: srv}
 }
 
-func (s *server) Serve(ctx context.Context) {
-	srv := &http.Server{
-		Addr:              fmt.Sprintf(":%d", s.config.Port),
-		Handler:           s.router.Handler(),
-		ReadTimeout:       s.config.ReadTimeout,
-		WriteTimeout:      s.config.WriteTimeout,
-		ReadHeaderTimeout: s.config.ReadHeaderTimeout,
-		IdleTimeout:       s.config.IdleTimeout,
-	}
-
+func (s *server) Start(ctx context.Context) {
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := s.srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.FatalWithStack(s.logger, err, "listen error")
 		}
 	}()
+}
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+func (s *server) Stop(ctx context.Context) {
 	s.logger.Info().Msgf("Shutting down server in timeout %d...", s.config.ShutdownTimeout)
-
 	localCtx, cancel := context.WithTimeout(ctx, s.config.ShutdownTimeout)
 	defer cancel()
-	if err := srv.Shutdown(localCtx); err != nil {
+	if err := s.srv.Shutdown(localCtx); err != nil {
 		logger.FatalWithStack(s.logger, err, "Server shutdown")
 	}
-
 	<-localCtx.Done()
 	s.logger.Info().Msgf("Server shutdown timeout of %d seconds", s.config.ShutdownTimeout)
 	s.logger.Info().Msg("Server closed")
@@ -77,4 +75,8 @@ func (s *server) AddMiddleware(middleware gin.HandlerFunc) {
 
 func (s *server) AddSwagger() {
 	s.router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+}
+
+func (s *server) GetShutdownTimeout() time.Duration {
+	return s.config.ShutdownTimeout
 }

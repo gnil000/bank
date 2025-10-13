@@ -13,7 +13,7 @@ import (
 
 var (
 	once       sync.Once
-	mainLogger zerolog.Logger
+	rootLogger zerolog.Logger
 )
 
 func SetupLogger(cfg LoggerConfig) {
@@ -29,7 +29,7 @@ func SetupLogger(cfg LoggerConfig) {
 
 		if cfg.ToFile {
 			fileLogger := &lumberjack.Logger{
-				Filename:   "gw-currency-wallet.log",
+				Filename:   cfg.FilePath,
 				MaxSize:    5,
 				MaxBackups: 10,
 				MaxAge:     14,
@@ -37,12 +37,12 @@ func SetupLogger(cfg LoggerConfig) {
 			}
 			output = zerolog.MultiLevelWriter(os.Stderr, fileLogger)
 		}
-		mainLogger = zerolog.New(output).Level(cfg.Level).With().Timestamp().Caller().Int("pid", os.Getpid()).Logger()
+		rootLogger = zerolog.New(output).Level(cfg.Level).With().Timestamp().Caller().Int("pid", os.Getpid()).Logger()
 	})
 }
 
 func GetLogger() zerolog.Logger {
-	return mainLogger
+	return rootLogger
 }
 
 func WithModule(base zerolog.Logger, module string) zerolog.Logger {

@@ -2,7 +2,7 @@ package migrations
 
 import (
 	"embed"
-	"gw-currency-wallet/internal/config"
+	"gw-currency-wallet/pkg/client/postgresql"
 	"gw-currency-wallet/pkg/logger"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -19,32 +19,22 @@ const (
 //go:embed *.sql
 var embedMigrations embed.FS
 
-type Migrator struct {
-	logger zerolog.Logger
-	cfg    config.DB
+func Migrate(cfg *postgresql.ConnectionConfig, log zerolog.Logger) {
+	migrate(cfg, log)
 }
 
-func NewMigrator(cfg config.DB) *Migrator {
-	log := logger.WithModule(logger.GetLogger(), module)
-	return &Migrator{cfg: cfg, logger: log}
-}
-
-func (m *Migrator) Migrate() {
-	m.migrate()
-}
-
-func (m *Migrator) migrate() {
-	db, err := goose.OpenDBWithDriver("pgx", m.cfg.WalletDB.ConnectionString)
+func migrate(cfg *postgresql.ConnectionConfig, log zerolog.Logger) {
+	db, err := goose.OpenDBWithDriver("pgx", cfg.ConnectionString)
 	if err != nil {
-		logger.FatalWithStack(m.logger, err, "failed to migrate")
+		logger.FatalWithStack(log, err, "failed to migrate")
 	}
 
 	goose.SetTableName(migration_table_name)
 	goose.SetBaseFS(embedMigrations)
-	goose.SetLogger(glog.GooseZerologLogger(&m.logger))
+	goose.SetLogger(glog.GooseZerologLogger(&log))
 
 	err = goose.Up(db, ".")
 	if err != nil {
-		logger.FatalWithStack(m.logger, err, "failed to migrate")
+		logger.FatalWithStack(log, err, "failed to migrate")
 	}
 }

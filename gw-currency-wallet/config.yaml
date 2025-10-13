@@ -1,5 +1,6 @@
 app: gw-currency-wallet
 stack: api
+version: v1
 db:
   walletDB:
     conn_string: "postgres://admin:admin@localhost:5432/Bank"
@@ -16,3 +17,12 @@ server:
   write_timeout: 15s
   idle_timeout: 15s
   shutdown_timeout: 15s
+logging:
+  level: -1
+  pretty: true
+  enable_console: true
+  enable_file: true
+  path_to_file: "gw-currency-wallet.log"
+security:
+  secret_key: aa2e6b5e65d2208f3a8740223fdfdf2c
+  ttl: 1h

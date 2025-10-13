@@ -1,1 +1,1 @@
-select withdraw_balance($1, $2);
+select * from withdraw_balance($1, $2, $3);

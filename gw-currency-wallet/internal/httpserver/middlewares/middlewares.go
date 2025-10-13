@@ -21,7 +21,7 @@ func LogContextMiddleware(log zerolog.Logger) gin.HandlerFunc {
 	}
 }
 
-func BearerAuthMiddleware(authService authorization.AuthServiceInterface, log zerolog.Logger) gin.HandlerFunc {
+func BearerAuthMiddleware(authService authorization.AuthService, log zerolog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		headerValue := c.Request.Header.Get("Authorization")
 		if !strings.HasPrefix(headerValue, "Bearer ") {
@@ -34,7 +34,7 @@ func BearerAuthMiddleware(authService authorization.AuthServiceInterface, log ze
 			return
 		}
 		token := parts[1]
-		user, err := authService.ValidateBearerToken(token)
+		user, err := authService.ValidateBearerToken(c.Request.Context(), token)
 		log.Err(err).Msg("Token validation error")
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})

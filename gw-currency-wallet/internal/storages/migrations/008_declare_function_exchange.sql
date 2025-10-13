@@ -1,7 +1,7 @@
 -- +goose up
 -- +goose statementbegin
 create or replace function withdraw_balance(u_id uuid, u_amount numeric, result_balance numeric, u_from_currency text, u_to_currency text)
-returns void as $$
+returns wallet as $$
 declare
     current_balance numeric;
 begin
@@ -36,7 +36,7 @@ begin
             update wallet set eur = result_balance, updated = now(), last_operation = format('exchange from %s to %s', u_from_currency, 'eur') where user_id = u_id;
     end case;
 
-    return;
+    return query select USD, RUB, EUR from wallet where user_id = u_id;
 end;
 $$ language plpgsql;
 -- +goose statementend

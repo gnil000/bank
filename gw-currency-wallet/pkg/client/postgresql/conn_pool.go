@@ -2,11 +2,12 @@ package postgresql
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"gw-currency-wallet/pkg/utils"
 	"log"
 	"time"
+
+	"github.com/pkg/errors"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -54,9 +55,8 @@ func NewConnectionPool(ctx context.Context, c ConnectionConfig) ConnectionPool {
 		cfg.MaxConns = c.PoolMaxConns
 	}
 
-	// TODO: убрать коменты
-	//db, host := cfg.ConnConfig.Database, cfg.ConnConfig.Host
-	//logger.Info("Creating connection pool", "db", db, "host", host)
+	db, host := cfg.ConnConfig.Database, cfg.ConnConfig.Host
+	log.Print("Creating connection pool", "db", db, "host", host)
 
 	p, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -75,16 +75,15 @@ func NewConnectionPool(ctx context.Context, c ConnectionConfig) ConnectionPool {
 func (p *pool) GetConnection(ctx context.Context) (Connection, error) {
 	conn, err := p.Pool.Acquire(ctx)
 	if err != nil && !errors.Is(err, context.Canceled) {
-		// db, host := p.Config().ConnConfig.Database, p.Config().ConnConfig.Host
-		// errorsCounter.WithLabelValues(db, host, err.Error()).Inc()
-		// err = fmt.Errorf("failed to acquire connection to %s on %s: %w", db, host, err)
+		db, host := p.Config().ConnConfig.Database, p.Config().ConnConfig.Host
+		err = fmt.Errorf("failed to acquire connection to %s on %s: %w", db, host, err)
 	}
 	return conn, err
 }
 
 func (p *pool) Close() {
-	//db, host := p.Config().ConnConfig.Database, p.Config().ConnConfig.Host
-	//log.Info("Closing connection pool", "db", db, "host", host)
+	db, host := p.Config().ConnConfig.Database, p.Config().ConnConfig.Host
+	log.Print("Closing connection pool", "db", db, "host", host)
 	p.Pool.Close()
 }
 
@@ -111,7 +110,6 @@ func warmUp(ctx context.Context, p *pool) {
 	}
 
 	if err := errGrp.Wait(); err != nil && !errors.Is(err, context.Canceled) {
-		// errorsCounter.WithLabelValues(db, host, err.Error()).Inc()
-		// logger.Error("Failed to warm up", err)
+		log.Print("Failed to warm up", err)
 	}
 }

@@ -19,7 +19,7 @@ func RegisterPublicEndpoints(router *gin.Engine, group string, handlers ...Handl
 	}
 }
 
-func RegisterProtectedEndpoints(router *gin.Engine, group string, authService authorization.AuthServiceInterface, log zerolog.Logger, handlers ...HandlerInterface) {
+func RegisterProtectedEndpoints(router *gin.Engine, group string, authService authorization.AuthService, log zerolog.Logger, handlers ...HandlerInterface) {
 	protected := router.Group(group)
 	protected.Use(middlewares.BearerAuthMiddleware(authService, log))
 	for _, handler := range handlers {

@@ -2,10 +2,11 @@ package repositories
 
 import (
 	"context"
-	"errors"
 	"gw-currency-wallet/internal/storages/entities"
 	"gw-currency-wallet/internal/storages/queries"
 	"gw-currency-wallet/pkg/client/postgresql"
+
+	"github.com/pkg/errors"
 
 	"github.com/jackc/pgx/v5"
 )

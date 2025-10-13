@@ -1,1 +1,1 @@
-select deposit_balance($1, $2, $3);
+select * from deposit_balance($1, $2, $3);
