@@ -11,10 +11,10 @@ type CurrencyService interface {
 }
 
 type currencyService struct {
-	currencyRepo repositories.CurrencyRepo
+	currencyRepo repositories.Repository
 }
 
-func NewCurrencyService(currencyRepo repositories.CurrencyRepo) CurrencyService {
+func NewCurrencyService(currencyRepo repositories.Repository) CurrencyService {
 	return &currencyService{currencyRepo: currencyRepo}
 }
 

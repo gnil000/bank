@@ -33,7 +33,7 @@ type WalletRepo interface {
 	WithdrawUpdate(ctx context.Context, user_id uuid.UUID, amount float32, currency string) (entities.Wallet, error)
 	DepositUpdate(ctx context.Context, user_id uuid.UUID, amount float32, currency string) (entities.Wallet, error)
 	GetWallets(ctx context.Context) ([]entities.Wallet, error)
-	ExchangeUpdate(ctx context.Context, user_id uuid.UUID, amount float32, result_balance float32, from, to string) (entities.Wallet, error)
+	ExchangeUpdate(ctx context.Context, user_id uuid.UUID, amount float32, rate float32, from, to string) (entities.Wallet, error)
 }
 
 type walletRepository struct {
@@ -162,7 +162,7 @@ func (r *walletRepository) WithdrawUpdate(ctx context.Context, user_id uuid.UUID
 	})
 }
 
-func (r *walletRepository) ExchangeUpdate(ctx context.Context, user_id uuid.UUID, amount float32, result_balance float32, from, to string) (entities.Wallet, error) {
+func (r *walletRepository) ExchangeUpdate(ctx context.Context, user_id uuid.UUID, amount float32, rate float32, from, to string) (entities.Wallet, error) {
 	return r.doTransactionWithTries(func() (entities.Wallet, error) {
 		var err error
 		var wallet entities.Wallet
@@ -176,7 +176,7 @@ func (r *walletRepository) ExchangeUpdate(ctx context.Context, user_id uuid.UUID
 			return entities.Wallet{}, err
 		}
 		defer tx.Rollback(ctx)
-		row := tx.QueryRow(ctx, queries.UpdateExchangeWallet, user_id, amount, result_balance, from, to)
+		row := tx.QueryRow(ctx, queries.UpdateExchangeWallet, user_id, amount, rate, from, to)
 		err = row.Scan(
 			&wallet.USD,
 			&wallet.RUB,

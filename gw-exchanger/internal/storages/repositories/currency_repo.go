@@ -15,15 +15,11 @@ var (
 	ErrCurrenciesNotFound = errors.New("currencies not found")
 )
 
-type CurrencyRepo interface {
-	GetRates(ctx context.Context) (entities.Currency, error)
-}
-
 type currencyRepo struct {
 	pool postgresql.ConnectionPool
 }
 
-func NewCurrencyRepo(pool postgresql.ConnectionPool) CurrencyRepo {
+func NewCurrencyRepo(pool postgresql.ConnectionPool) Repository {
 	return &currencyRepo{pool: pool}
 }
 

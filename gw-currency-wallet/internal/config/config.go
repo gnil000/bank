@@ -3,6 +3,7 @@ package config
 import (
 	_ "embed"
 	"errors"
+	clients "gw-currency-wallet/internal/clients/grpc"
 	"gw-currency-wallet/internal/httpserver"
 	"gw-currency-wallet/internal/jwt"
 	"gw-currency-wallet/pkg/client/postgresql"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/segmentio/kafka-go"
 	"gopkg.in/yaml.v3"
 )
 
@@ -19,17 +21,15 @@ const (
 )
 
 type Config struct {
-	App      string                  `yaml:"app"`
-	Stack    string                  `yaml:"stack"`
-	Version  string                  `yaml:"version"`
-	Database DB                      `yaml:"db"`
-	Server   httpserver.ServerConfig `yaml:"server"`
-	Logging  logger.LoggerConfig     `yaml:"logging"`
-	Security jwt.JwtConfig           `yaml:"security"`
-}
-
-type DB struct {
-	WalletDB postgresql.ConnectionConfig `yaml:"walletDB"`
+	App           string                      `yaml:"app"`
+	Stack         string                      `yaml:"stack"`
+	Version       string                      `yaml:"version"`
+	WalletDB      postgresql.ConnectionConfig `yaml:"walletDB"`
+	Server        httpserver.ServerConfig     `yaml:"server"`
+	Logging       logger.LoggerConfig         `yaml:"logging"`
+	Security      jwt.JwtConfig               `yaml:"security"`
+	GrpcClient    clients.GrpcClientConfig    `yaml:"grpc_client"`
+	KafkaProducer kafka.WriterConfig          `yaml:"kfaka_producer"`
 }
 
 // SELF-REVIEW (SR): по template проекту правильно держать файл config.go в internal
@@ -48,7 +48,7 @@ func GetConfig() Config {
 	}
 	if envVal, exist := os.LookupEnv(envWalletDB); exist {
 		log.Println("Found database in env")
-		config.Database.WalletDB.ConnectionString = envVal
+		config.WalletDB.ConnectionString = envVal
 	}
 	if err := validate(config); err != nil {
 		log.Fatal("Invalid configuration", err)
@@ -58,7 +58,7 @@ func GetConfig() Config {
 
 func validate(cfg Config) error {
 	switch {
-	case cfg.Database.WalletDB.ConnectionString == "":
+	case cfg.WalletDB.ConnectionString == "":
 		return errors.New("wallet db connection string is empty")
 	case cfg.Server.Port == 0:
 		return errors.New("server port is empty")

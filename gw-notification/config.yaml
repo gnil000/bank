@@ -1,0 +1,19 @@
+app: gw-currency-wallet
+stack: api
+version: v1
+walletDB:
+    url:
+    db_name:
+    collection:
+consumer:
+  brokers: ["localhost:9094"]
+  groupid: gw-group
+  topic: gw-notification-topic
+  partition: 5
+  startOffset: -2
+logging:
+  level: -1
+  pretty: true
+  enable_console: true
+  enable_file: true
+  path_to_file: "gw-notification.log"

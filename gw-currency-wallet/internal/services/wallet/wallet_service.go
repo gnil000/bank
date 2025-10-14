@@ -3,7 +3,10 @@ package wallet
 import (
 	"context"
 	"gw-currency-wallet/internal/models"
+	"gw-currency-wallet/internal/services/currency"
+	"gw-currency-wallet/internal/services/notification"
 	"gw-currency-wallet/internal/storages/repositories"
+	"gw-currency-wallet/pkg/utils"
 	"net/http"
 
 	"github.com/pkg/errors"
@@ -19,12 +22,18 @@ type WalletService interface {
 	Exchange(ctx context.Context, user_id uuid.UUID, exchangeReq models.CurrencyExchangeRequest) (models.CurrencyExchangeResponse, *models.ErrorResponse)
 }
 
+const (
+	threshold float32 = 30000
+)
+
 type walletService struct {
-	walletRepo repositories.WalletRepo
+	notificatorService notification.Notificator
+	currencyService    currency.CurrencyService
+	walletRepo         repositories.WalletRepo
 }
 
-func NewWalletService(walletRepo repositories.WalletRepo) WalletService {
-	return &walletService{walletRepo: walletRepo}
+func NewWalletService(walletRepo repositories.WalletRepo, currencyService currency.CurrencyService, notificatorService notification.Notificator) WalletService {
+	return &walletService{walletRepo: walletRepo, currencyService: currencyService, notificatorService: notificatorService}
 }
 
 func (s *walletService) GetWalletByUser(ctx context.Context, user_id uuid.UUID) (models.GetBalanceResponse, *models.ErrorResponse) {
@@ -72,6 +81,10 @@ func (s *walletService) DepositBalance(ctx context.Context, user_id uuid.UUID, d
 			Message: "internal server error",
 		}
 	}
+	if depositReq.Amount >= threshold {
+		reqId, _ := utils.ContextRequestID(ctx)
+		s.notificatorService.Notificate(ctx, models.DepositResult(reqId, user_id, depositReq, wallet))
+	}
 	return wallet, nil
 }
 
@@ -102,13 +115,20 @@ func (s *walletService) WithdrawBalance(ctx context.Context, user_id uuid.UUID, 
 			Message: "internal server error",
 		}
 	}
+	if withdrawReq.Amount >= threshold {
+		reqId, _ := utils.ContextRequestID(ctx)
+		s.notificatorService.Notificate(ctx, models.WithdrawResult(reqId, user_id, withdrawReq, wallet))
+	}
 	return wallet, nil
 }
 
 func (s *walletService) Exchange(ctx context.Context, user_id uuid.UUID, exchangeReq models.CurrencyExchangeRequest) (models.CurrencyExchangeResponse, *models.ErrorResponse) {
 	var wallet models.CurrencyExchangeResponse
-	var resBal float32 = 0.0
-	walletEntity, err := s.walletRepo.ExchangeUpdate(ctx, user_id, exchangeReq.Amount, resBal, exchangeReq.From, exchangeReq.To)
+	rate, inErr := s.currencyService.ExchangeRateForCurrency(ctx, exchangeReq.From, exchangeReq.To)
+	if inErr != nil {
+		return models.CurrencyExchangeResponse{}, inErr
+	}
+	walletEntity, err := s.walletRepo.ExchangeUpdate(ctx, user_id, exchangeReq.Amount, rate, exchangeReq.From, exchangeReq.To)
 	if err != nil {
 		if errors.Is(err, repositories.ErrWalletNotEnoughBalance) {
 			return models.CurrencyExchangeResponse{}, &models.ErrorResponse{
@@ -132,6 +152,10 @@ func (s *walletService) Exchange(ctx context.Context, user_id uuid.UUID, exchang
 			Code:    http.StatusInternalServerError,
 			Message: "internal server error",
 		}
+	}
+	if exchangeReq.Amount >= threshold {
+		reqId, _ := utils.ContextRequestID(ctx)
+		s.notificatorService.Notificate(ctx, models.ExchangeResult(reqId, user_id, exchangeReq, wallet))
 	}
 	return wallet, nil
 }

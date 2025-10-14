@@ -11,12 +11,14 @@ import (
 	exchange "gw-exchanger/pkg/proto"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 
 	"github.com/rs/zerolog"
 )
 
 const (
-	module = "grpc_server"
+	reqIdKey = "X-Request-ID"
+	module   = "grpc_server"
 )
 
 type GrpcServer interface {
@@ -40,7 +42,7 @@ func NewGrpcServer(service currency.CurrencyService, cfg GrpcServerConfig) GrpcS
 	if err != nil {
 		logger.FatalWithStack(log, err, "failed to open port")
 	}
-	grpcServiceRegistrar := grpc.NewServer()
+	grpcServiceRegistrar := grpc.NewServer(grpc.UnaryInterceptor(CorrelationIDInterceptor()))
 	log.Info().Msgf("gRPC server will start at port %d", cfg.Port)
 	return &grpcServer{grpc: grpcServiceRegistrar, listener: lis, log: log, cfg: cfg}
 }
@@ -81,4 +83,26 @@ func (s *grpcServer) GetShutdownTimeout() time.Duration {
 func (s *grpcServer) AddHandler(handler ExchangeHandler) {
 	exchange.RegisterExchangeServiceServer(s.grpc, handler)
 	s.service = handler
+}
+
+type key = str
+type str struct {
+	val string
+}
+
+func CorrelationIDInterceptor() grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req interface{},
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (interface{}, error) {
+		md, ok := metadata.FromIncomingContext(ctx)
+		if ok {
+			if corrIDs := md.Get(reqIdKey); len(corrIDs) > 0 {
+				ctx = context.WithValue(ctx, key{reqIdKey}, str{val: corrIDs[0]})
+			}
+		}
+		return handler(ctx, req)
+	}
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	clients "gw-currency-wallet/internal/clients/grpc"
 	"gw-currency-wallet/internal/config"
 	"gw-currency-wallet/internal/handlers"
 	"gw-currency-wallet/internal/httpserver"
@@ -10,10 +11,12 @@ import (
 	"gw-currency-wallet/internal/jwt"
 	"gw-currency-wallet/internal/services/authorization"
 	"gw-currency-wallet/internal/services/currency"
+	"gw-currency-wallet/internal/services/notification"
 	"gw-currency-wallet/internal/services/user"
 	"gw-currency-wallet/internal/services/wallet"
 	"gw-currency-wallet/internal/storages/migrations"
 	"gw-currency-wallet/internal/storages/repositories"
+	"gw-currency-wallet/pkg/client/kafka"
 	"gw-currency-wallet/pkg/client/postgresql"
 	"gw-currency-wallet/pkg/logger"
 	"gw-currency-wallet/pkg/utils"
@@ -31,7 +34,7 @@ func init() {
 	cfg = config.GetConfig()
 	logger.SetupLogger(cfg.Logging)
 	mainLogger = logger.GetLogger()
-	migrations.Migrate(&cfg.Database.WalletDB, logger.GetLogger())
+	migrations.Migrate(&cfg.WalletDB, logger.GetLogger())
 }
 
 // @title           Wallet API
@@ -54,17 +57,21 @@ func main() {
 
 	server := httpserver.NewServer(engine, &cfg.Server)
 
-	pool := postgresql.NewConnectionPool(ctx, cfg.Database.WalletDB)
-	currencyRepo := repositories.NewCurrencyRepo(pool)
+	notifyService := notification.NewNotificator()
+	producer := kafka.NewProducer(cfg.KafkaProducer, notifyService.GetChanel())
+
+	pool := postgresql.NewConnectionPool(ctx, cfg.WalletDB)
 	userRepo := repositories.NewUserRepo(pool)
 	walletRepo := repositories.NewWalletRepo(pool, mainLogger)
 
 	jwtHelper := jwt.NewJWTHelper(cfg.Security)
 
-	currencyService := currency.NewCurrencyService(currencyRepo)
+	currencyClient := clients.NewGrpcClient(cfg.GrpcClient)
+
+	currencyService := currency.NewCurrencyService(currencyClient.GetExchangeClient())
 	userService := user.NewUserService(userRepo)
 	authService := authorization.NewAuthService(jwtHelper, userService, mainLogger)
-	walletService := wallet.NewWalletService(walletRepo)
+	walletService := wallet.NewWalletService(walletRepo, currencyService, notifyService)
 
 	authHandler := handlers.NewAuthHandler(authService)
 	currencyHandler := handlers.NewCurrencyHandler(currencyService)
@@ -78,8 +85,10 @@ func main() {
 
 	server.AddSwagger()
 
+	go producer.Producing(ctx)
 	// SR: уродство, о чём и говорю в начале
 	utils.Run(ctx, server)
 	cancel()
 	pool.Close()
+	currencyClient.Close()
 }

@@ -4,6 +4,7 @@ import (
 	"gw-currency-wallet/internal/httpserver/router"
 	"gw-currency-wallet/internal/models"
 	"gw-currency-wallet/internal/services/wallet"
+	utils_internal "gw-currency-wallet/internal/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -39,14 +40,9 @@ func (h *walletHandler) RegisterRoutes(router *gin.RouterGroup) {
 }
 
 func extractUserFromContext(g *gin.Context) (models.User, error) {
-	anyModel, exist := g.Get("user")
-	if !exist {
-		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "user not found in context"})
-		return models.User{}, ErrUserNotFoundInContext
-	}
-	user, ok := anyModel.(models.User)
+	user, ok := utils_internal.ContextUser(g.Request.Context())
 	if !ok {
-		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid user type in context"})
+		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "user not found in context"})
 		return models.User{}, ErrInvalidUserTypeInContext
 	}
 	return user, nil

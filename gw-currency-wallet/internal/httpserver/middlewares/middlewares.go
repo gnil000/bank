@@ -2,6 +2,9 @@ package middlewares
 
 import (
 	"gw-currency-wallet/internal/services/authorization"
+	utils_internal "gw-currency-wallet/internal/utils"
+	"gw-currency-wallet/pkg/logger"
+	"gw-currency-wallet/pkg/utils"
 	"net/http"
 	"strings"
 
@@ -11,12 +14,18 @@ import (
 	"github.com/rs/xid"
 )
 
+const (
+	reqIdKey = "X-Request-ID"
+)
+
 func LogContextMiddleware(log zerolog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		reqID := xid.New().String()
-		log = log.With().Str("X-Request-ID", reqID).Logger()
-		c.Set("logger", log)
-		c.Writer.Header().Set("X-Request-ID", reqID)
+		reqLog := log.With().Str(reqIdKey, reqID).Logger()
+		ctx := logger.ContextWithLogger(c.Request.Context(), reqLog)
+		ctx = utils.ContextWithRequestID(ctx, reqID)
+		c.Request = c.Request.WithContext(ctx)
+		c.Writer.Header().Set(reqIdKey, reqID)
 		c.Next()
 	}
 }
@@ -40,7 +49,8 @@ func BearerAuthMiddleware(authService authorization.AuthService, log zerolog.Log
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 			return
 		}
-		c.Set("user", user)
+		ctx := utils_internal.ContextWithUser(c.Request.Context(), user)
+		c.Request = c.Request.WithContext(ctx)
 		c.Next()
 	}
 }

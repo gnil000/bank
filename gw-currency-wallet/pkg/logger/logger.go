@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"context"
 	"io"
 	"os"
 	"sync"
@@ -10,6 +11,10 @@ import (
 	"github.com/rs/zerolog/pkgerrors"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
+
+type ctxKey string
+
+const loggerKey ctxKey = "logger"
 
 var (
 	once       sync.Once
@@ -61,4 +66,16 @@ func FatalWithStack(base zerolog.Logger, err error, msg string) {
 		Stack().
 		Err(err).
 		Msg(msg)
+}
+
+func ContextWithLogger(ctx context.Context, log zerolog.Logger) context.Context {
+	return context.WithValue(ctx, loggerKey, log)
+}
+
+func LoggerFromCtx(ctx context.Context) zerolog.Logger {
+	log, ok := ctx.Value(loggerKey).(zerolog.Logger)
+	if !ok {
+		return rootLogger // SR: непонятно вернуть корневой логер или всё таки zerolog.Nop()
+	}
+	return log
 }

@@ -28,8 +28,13 @@ func NewExchangeHandler(service currency.CurrencyService, log zerolog.Logger) Ex
 
 func (s *exchangeService) GetExchangeRates(ctx context.Context, _ *exchange.Empty) (*exchange.ExchangeRatesResponse, error) {
 	start := time.Now()
+	var corrId string
+	if v := ctx.Value(reqIdKey); v != nil {
+		corrId = v.(string)
+	}
 	defer func() {
 		s.log.Debug().
+			Str(reqIdKey, corrId).
 			Str("method", "GetExchangeRates").
 			Dur("elapsed_ms", time.Since(start)).
 			Msg("success retrieving the exchange rate")
@@ -44,8 +49,13 @@ func (s *exchangeService) GetExchangeRates(ctx context.Context, _ *exchange.Empt
 
 func (s *exchangeService) GetExchangeRateForCurrency(ctx context.Context, req *exchange.CurrencyRequest) (*exchange.ExchangeRateResponse, error) {
 	start := time.Now()
+	var corrId string
+	if v := ctx.Value(reqIdKey); v != nil {
+		corrId = v.(string)
+	}
 	defer func() {
 		s.log.Debug().
+			Str(reqIdKey, corrId).
 			Str("method", "GetExchangeRateForCurrency").
 			Str("requested_rate", fmt.Sprintf("from %s -> to %s", req.FromCurrency, req.ToCurrency)).
 			Dur("elapsed_ms", time.Since(start)).

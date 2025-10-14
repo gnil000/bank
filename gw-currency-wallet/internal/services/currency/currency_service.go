@@ -2,36 +2,30 @@ package currency
 
 import (
 	"context"
+	clients "gw-currency-wallet/internal/clients/grpc"
 	"gw-currency-wallet/internal/models"
-	"gw-currency-wallet/internal/storages/repositories"
 	"net/http"
 
 	"github.com/jinzhu/copier"
-	"github.com/pkg/errors"
 )
 
 type CurrencyService interface {
 	ExchangeRate(ctx context.Context) (models.ExchangeRatesResponse, *models.ErrorResponse)
+	ExchangeRateForCurrency(ctx context.Context, from, to string) (float32, *models.ErrorResponse)
 }
 
 type currencyService struct {
-	currencyRepo repositories.CurrencyRepo
+	exchange clients.ExchangeClient
 }
 
-func NewCurrencyService(currencyRepo repositories.CurrencyRepo) CurrencyService {
-	return &currencyService{currencyRepo: currencyRepo}
+func NewCurrencyService(exchange clients.ExchangeClient) CurrencyService {
+	return &currencyService{exchange: exchange}
 }
 
 func (s *currencyService) ExchangeRate(ctx context.Context) (models.ExchangeRatesResponse, *models.ErrorResponse) {
 	var rates models.ExchangeRatesResponse
-	currency, err := s.currencyRepo.GetCurrency(ctx)
+	currency, err := s.exchange.GetExchangeRates(ctx)
 	if err != nil {
-		if errors.Is(err, repositories.ErrCurrenciesNotFound) {
-			return models.ExchangeRatesResponse{}, &models.ErrorResponse{
-				Code:    http.StatusNotFound,
-				Message: "currency not found",
-			}
-		}
 		return models.ExchangeRatesResponse{}, &models.ErrorResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "internal server error",
@@ -44,4 +38,15 @@ func (s *currencyService) ExchangeRate(ctx context.Context) (models.ExchangeRate
 		}
 	}
 	return rates, nil
+}
+
+func (s *currencyService) ExchangeRateForCurrency(ctx context.Context, from, to string) (float32, *models.ErrorResponse) {
+	rate, err := s.exchange.GetExchangeRateForCurrency(ctx, from, to)
+	if err != nil {
+		return 0, &models.ErrorResponse{
+			Code:    http.StatusInternalServerError,
+			Message: "internal server error",
+		}
+	}
+	return rate, nil
 }
