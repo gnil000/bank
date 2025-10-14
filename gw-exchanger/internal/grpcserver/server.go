@@ -3,7 +3,6 @@ package grpcserver
 import (
 	"context"
 	"fmt"
-	"log"
 	"net"
 	"time"
 
@@ -24,15 +23,15 @@ type GrpcServer interface {
 	Start(ctx context.Context)
 	Stop(ctx context.Context)
 	GetShutdownTimeout() time.Duration
+	AddHandler(handler ExchangeHandler)
 }
 
-type ExchangeServer struct {
-	service  currency.CurrencyService
-	cfg      GrpcServerConfig
-	log      zerolog.Logger
+type grpcServer struct {
+	service  ExchangeHandler
 	grpc     *grpc.Server
 	listener net.Listener
-	exchange.UnimplementedExchangeServiceServer
+	log      zerolog.Logger
+	cfg      GrpcServerConfig
 }
 
 func NewGrpcServer(service currency.CurrencyService, cfg GrpcServerConfig) GrpcServer {
@@ -41,32 +40,45 @@ func NewGrpcServer(service currency.CurrencyService, cfg GrpcServerConfig) GrpcS
 	if err != nil {
 		logger.FatalWithStack(log, err, "failed to open port")
 	}
-	grpcServer := grpc.NewServer()
-	exchangeServer := &ExchangeServer{service: service, cfg: cfg, log: log, grpc: grpcServer, listener: lis}
-	exchange.RegisterExchangeServiceServer(grpcServer, exchangeServer)
+	grpcServiceRegistrar := grpc.NewServer()
 	log.Info().Msgf("gRPC server will start at port %d", cfg.Port)
-	return exchangeServer
+	return &grpcServer{grpc: grpcServiceRegistrar, listener: lis, log: log, cfg: cfg}
 }
 
-func (s *ExchangeServer) Start(ctx context.Context) {
+func (s *grpcServer) Start(ctx context.Context) {
 	go func() {
 		if err := s.grpc.Serve(s.listener); err != nil {
-			log.Fatalf("failed start gRPC server: %v", err)
+			logger.FatalWithStack(s.log, err, "failed start gRPC server")
 		}
 	}()
 }
 
-func (s *ExchangeServer) Stop(ctx context.Context) {
+func (s *grpcServer) Stop(ctx context.Context) {
 	s.log.Info().Msgf("Shutting down server in timeout %d...", s.cfg.ShutdownTimeout)
 	localCtx, cancel := context.WithTimeout(ctx, s.cfg.ShutdownTimeout)
 	defer cancel()
-	go s.grpc.GracefulStop()
-	<-localCtx.Done()
-	s.log.Info().Msgf("Server shutdown timeout of %d seconds", s.cfg.ShutdownTimeout)
-	s.grpc.Stop()
+
+	done := make(chan struct{})
+	go func() {
+		s.grpc.GracefulStop()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		s.log.Info().Msg("Server stopped gracefully")
+	case <-localCtx.Done():
+		s.log.Warn().Msg("Graceful stop timed out, forcing stop")
+		s.grpc.Stop()
+	}
 	s.log.Info().Msg("Server closed")
 }
 
-func (s *ExchangeServer) GetShutdownTimeout() time.Duration {
+func (s *grpcServer) GetShutdownTimeout() time.Duration {
 	return s.cfg.ShutdownTimeout
+}
+
+func (s *grpcServer) AddHandler(handler ExchangeHandler) {
+	exchange.RegisterExchangeServiceServer(s.grpc, handler)
+	s.service = handler
 }

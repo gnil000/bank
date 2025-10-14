@@ -3,23 +3,30 @@ package grpcserver
 import (
 	"context"
 	"fmt"
+	"gw-exchanger/internal/services/currency"
 	exchange "gw-exchanger/pkg/proto"
 	"time"
 
+	"github.com/rs/zerolog"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-type GrpcHandler interface {
-	GetExchangeRates(ctx context.Context, _ *exchange.Empty) (*exchange.ExchangeRatesResponse, error)
-	GetExchangeRateForCurrency(ctx context.Context, req *exchange.CurrencyRequest) (*exchange.ExchangeRateResponse, error)
+type ExchangeHandler interface {
+	exchange.ExchangeServiceServer
 }
 
-type grpcHandler struct {
+type exchangeService struct {
+	service currency.CurrencyService
+	log     zerolog.Logger
 	exchange.UnimplementedExchangeServiceServer
 }
 
-func (s *ExchangeServer) GetExchangeRates(ctx context.Context, _ *exchange.Empty) (*exchange.ExchangeRatesResponse, error) {
+func NewExchangeHandler(service currency.CurrencyService, log zerolog.Logger) ExchangeHandler {
+	return &exchangeService{service: service, log: log}
+}
+
+func (s *exchangeService) GetExchangeRates(ctx context.Context, _ *exchange.Empty) (*exchange.ExchangeRatesResponse, error) {
 	start := time.Now()
 	defer func() {
 		s.log.Debug().
@@ -35,7 +42,7 @@ func (s *ExchangeServer) GetExchangeRates(ctx context.Context, _ *exchange.Empty
 	return &exchange.ExchangeRatesResponse{Rates: rates}, nil
 }
 
-func (s *ExchangeServer) GetExchangeRateForCurrency(ctx context.Context, req *exchange.CurrencyRequest) (*exchange.ExchangeRateResponse, error) {
+func (s *exchangeService) GetExchangeRateForCurrency(ctx context.Context, req *exchange.CurrencyRequest) (*exchange.ExchangeRateResponse, error) {
 	start := time.Now()
 	defer func() {
 		s.log.Debug().
