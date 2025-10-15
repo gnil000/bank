@@ -153,6 +153,7 @@ func (s *walletService) Exchange(ctx context.Context, user_id uuid.UUID, exchang
 			Message: "internal server error",
 		}
 	}
+	wallet.Amount = rate * exchangeReq.Amount
 	if exchangeReq.Amount >= threshold {
 		reqId, _ := utils.ContextRequestID(ctx)
 		s.notificatorService.Notificate(ctx, models.ExchangeResult(reqId, user_id, exchangeReq, wallet))

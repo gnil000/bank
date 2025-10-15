@@ -42,7 +42,7 @@ func NewGrpcServer(service currency.CurrencyService, cfg GrpcServerConfig) GrpcS
 	if err != nil {
 		logger.FatalWithStack(log, err, "failed to open port")
 	}
-	grpcServiceRegistrar := grpc.NewServer(grpc.UnaryInterceptor(CorrelationIDInterceptor()))
+	grpcServiceRegistrar := grpc.NewServer(grpc.UnaryInterceptor(correlationIDInterceptor()))
 	log.Info().Msgf("gRPC server will start at port %d", cfg.Port)
 	return &grpcServer{grpc: grpcServiceRegistrar, listener: lis, log: log, cfg: cfg}
 }
@@ -90,7 +90,7 @@ type str struct {
 	val string
 }
 
-func CorrelationIDInterceptor() grpc.UnaryServerInterceptor {
+func correlationIDInterceptor() grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
 		req interface{},

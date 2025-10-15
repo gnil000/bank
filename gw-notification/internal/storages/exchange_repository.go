@@ -3,6 +3,8 @@ package storages
 import (
 	"context"
 
+	mongo_pkg "gw-notification/pkg/clients/mongo"
+
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -12,10 +14,10 @@ type ExchangeRepository interface {
 
 type exchangeRepo struct {
 	collection *mongo.Collection
-	cfg        ExchangeRepoConfig
+	cfg        mongo_pkg.MongoConfig
 }
 
-func NewExchangeRepository(collection *mongo.Collection, cfg ExchangeRepoConfig) ExchangeRepository {
+func NewExchangeRepository(collection *mongo.Collection, cfg mongo_pkg.MongoConfig) ExchangeRepository {
 	return &exchangeRepo{collection: collection, cfg: cfg}
 }
 

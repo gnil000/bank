@@ -3,13 +3,13 @@ package config
 import (
 	_ "embed"
 	"errors"
+	"gw-notification/pkg/clients/kafka"
 	"gw-notification/pkg/clients/mongo"
 	"gw-notification/pkg/logger"
 	"log"
 	"os"
 	"strings"
 
-	"github.com/segmentio/kafka-go"
 	"gopkg.in/yaml.v3"
 )
 
@@ -18,12 +18,12 @@ const (
 )
 
 type Config struct {
-	App      string              `yaml:"app"`
-	Stack    string              `yaml:"stack"`
-	Version  string              `yaml:"version"`
-	WalletDB mongo.MongoConfig   `yaml:"walletDB"`
-	Logging  logger.LoggerConfig `yaml:"logging"`
-	Consumer kafka.ReaderConfig  `yaml:"consumer"`
+	App      string               `yaml:"app"`
+	Stack    string               `yaml:"stack"`
+	Version  string               `yaml:"version"`
+	WalletDB mongo.MongoConfig    `yaml:"walletDB"`
+	Logging  logger.LoggerConfig  `yaml:"logging"`
+	Consumer kafka.ConsumerConfig `yaml:"consumer"`
 }
 
 // SELF-REVIEW (SR): по template проекту правильно держать файл config.go в internal
