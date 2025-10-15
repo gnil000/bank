@@ -16,6 +16,7 @@ type connection struct {
 	*mongo.Client
 }
 
+// SR: монга клиент получился странный, не решила как сделать интерфейс лучше
 func NewConnection(ctx context.Context, cfg MongoConfig) Connection {
 	clientOptions := options.Client().ApplyURI(cfg.Url)
 	client, err := mongo.Connect(ctx, clientOptions)
@@ -28,6 +29,7 @@ func NewConnection(ctx context.Context, cfg MongoConfig) Connection {
 	return &connection{client}
 }
 
+// SR: тоже трешанина
 func (c *connection) GetCollection(ctx context.Context, dbName, collection string) *mongo.Collection {
 	return c.Database(dbName).Collection(collection)
 }

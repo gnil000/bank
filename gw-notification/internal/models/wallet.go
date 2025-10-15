@@ -15,6 +15,7 @@ type Balance struct {
 }
 
 type ChangeBalance struct {
+	RequestID      string                `json:"request_id"`
 	UserID         uuid.UUID             `json:"user_id"`
 	OperationType  string                `json:"operation"`
 	Amount         float32               `json:"amount"`

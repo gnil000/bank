@@ -2,13 +2,13 @@ app: gw-currency-wallet
 stack: api
 version: v1
 walletDB:
-    conn_string: "postgres://admin:admin@localhost:5432/Bank"
-    use_pgbouncer: true
-    pool_min_conns: 2
-    pool_max_conns: 5
-    pool_health_check_period: 10s
-    shutdown_timeout: 10s
-    warmup: true
+  conn_string: "postgres://admin:admin@localhost:5432/Bank"
+  use_pgbouncer: true
+  pool_min_conns: 2
+  pool_max_conns: 5
+  pool_health_check_period: 10s
+  shutdown_timeout: 10s
+  warmup: true
 server:
   port: 8080
   read_header_timeout: 5s
@@ -28,3 +28,9 @@ security:
 grpc_client:
   host: localhost
   port: 50051
+notificator:
+  chanel_size: 100
+kafka_producer:
+  brokers: ["localhost:9092"]
+  topic: gw-notification-topic
+  partitions: 7

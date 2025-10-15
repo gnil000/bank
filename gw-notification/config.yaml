@@ -1,16 +1,17 @@
-app: gw-currency-wallet
-stack: api
+app: gw-notification
+stack: consumer-service
 version: v1
 walletDB:
-    url:
-    db_name:
-    collection:
+    url: mongodb://root:root@localhost:27017
+    db_name: gw-notification
+    collection: exchanges
 consumer:
-  brokers: ["localhost:9094"]
-  groupid: gw-group
+  shutdown_timeout: 15s
+  brokers: ["localhost:9092"]
+  group_id: gw-group
   topic: gw-notification-topic
-  partition: 5
-  startOffset: -2
+  start_offset: -2
+  chanel_size: 100
 logging:
   level: -1
   pretty: true

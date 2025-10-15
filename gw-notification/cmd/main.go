@@ -27,7 +27,7 @@ func main() {
 	connection := mongo.NewConnection(ctx, cfg.WalletDB)
 	repo := storages.NewExchangeRepository(connection.GetCollection(ctx, cfg.WalletDB.DBName, cfg.WalletDB.Collection), cfg.WalletDB)
 
-	consumer := kafka.NewConsumer(cfg.Consumer, 100)
+	consumer := kafka.NewConsumer(cfg.Consumer)
 	services.NewExchangeNotificator(consumer.GetChanel(), repo)
 
 	utils.Run(ctx, consumer)

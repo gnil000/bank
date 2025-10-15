@@ -31,8 +31,8 @@ type notificator struct {
 	buffer chan kafka.Message
 }
 
-func NewNotificator() Notificator {
-	return &notificator{buffer: make(chan kafka.Message, 100), log: logger.WithModule(logger.GetLogger(), module)}
+func NewNotificator(cfg NotificatorConfig) Notificator {
+	return &notificator{buffer: make(chan kafka.Message, cfg.ChanelSize), log: logger.WithModule(logger.GetLogger(), module)}
 }
 
 func (n *notificator) Notificate(ctx context.Context, changeBalance models.ChangeBalance) {

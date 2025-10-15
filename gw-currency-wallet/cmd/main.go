@@ -57,7 +57,7 @@ func main() {
 
 	server := httpserver.NewServer(engine, &cfg.Server)
 
-	notifyService := notification.NewNotificator()
+	notifyService := notification.NewNotificator(cfg.Notificator)
 	producer := kafka.NewProducer(cfg.KafkaProducer, notifyService.GetChanel())
 
 	pool := postgresql.NewConnectionPool(ctx, cfg.WalletDB)

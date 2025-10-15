@@ -2,6 +2,7 @@ package kafka
 
 import (
 	"context"
+	"errors"
 	"gw-currency-wallet/pkg/logger"
 	"time"
 
@@ -18,17 +19,38 @@ type Producer interface {
 }
 
 type producer struct {
+	cfg    ProducerConfig
 	writer *kafka.Writer
 	datas  <-chan Message
 	log    zerolog.Logger
 }
 
-func NewProducer(cfg kafka.WriterConfig, datas <-chan Message) Producer {
-	return &producer{writer: kafka.NewWriter(cfg), datas: datas, log: logger.WithModule(logger.GetLogger(), module)}
+func NewProducer(cfg ProducerConfig, datas <-chan Message) Producer {
+	return &producer{cfg: cfg, datas: datas, log: logger.WithModule(logger.GetLogger(), module)}
 }
 
 func (p *producer) Producing(ctx context.Context) {
 	defer p.closeProducer()
+	conn, err := kafka.Dial("tcp", p.cfg.Brokers[0])
+	if err != nil {
+		p.log.Fatal().Err(err).Msg("failed to connect to kafka")
+	}
+	defer conn.Close()
+	err = conn.CreateTopics(kafka.TopicConfig{
+		Topic:         p.cfg.Topic,
+		NumPartitions: p.cfg.Partitions,
+	})
+	if err != nil {
+		if errors.Is(err, kafka.TopicAlreadyExists) {
+			p.log.Debug().Msg("topic already exists")
+		} else {
+			p.log.Fatal().Err(err).Msg("failed to create topic")
+		}
+	}
+	p.writer = kafka.NewWriter(kafka.WriterConfig{
+		Brokers: p.cfg.Brokers,
+		Topic:   p.cfg.Topic,
+	})
 	for {
 		select {
 		case <-ctx.Done():
