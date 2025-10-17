@@ -5,11 +5,17 @@ import (
 	"gw-currency-wallet/internal/models"
 	"gw-currency-wallet/internal/storages/entities"
 	"gw-currency-wallet/internal/storages/repositories"
+	"gw-currency-wallet/pkg/logger"
 	"gw-currency-wallet/pkg/utils"
 	"net/http"
 	"strings"
 
 	"github.com/jinzhu/copier"
+	"github.com/rs/zerolog"
+)
+
+const (
+	module = "user_service"
 )
 
 type UserService interface {
@@ -19,10 +25,11 @@ type UserService interface {
 
 type userService struct {
 	userRepo repositories.UserRepo
+	log      zerolog.Logger
 }
 
 func NewUserService(userRepo repositories.UserRepo) UserService {
-	return &userService{userRepo: userRepo}
+	return &userService{userRepo: userRepo, log: logger.WithModule(logger.GetLogger(), module)}
 }
 
 func (s *userService) Create(ctx context.Context, user models.User) *models.ErrorResponse {
@@ -54,6 +61,7 @@ func (s *userService) FindByUsername(ctx context.Context, username string) (mode
 	var userModel models.User
 	userEntity, err := s.userRepo.Find(ctx, username)
 	if err != nil {
+		s.log.Error().Err(err).Msg("error get user")
 		if strings.Contains(err.Error(), "not found") {
 			return models.User{}, &models.ErrorResponse{
 				Code:    http.StatusNotFound,
@@ -66,6 +74,7 @@ func (s *userService) FindByUsername(ctx context.Context, username string) (mode
 		}
 	}
 	if err = copier.Copy(&userModel, &userEntity); err != nil {
+		s.log.Error().Err(err).Msg("error exctract user")
 		return models.User{}, &models.ErrorResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "internal server error",

@@ -9,9 +9,9 @@ walletDB:
   pool_health_check_period: 10s
   shutdown_timeout: 10s
   warmup: true
-server:
+grpc_server:
   port: 50051
-  shutdown_timeout: 15s
+  shutdown_timeout: 3s
 logging:
   level: -1
   pretty: true

@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pkg/errors"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/pkg/errors"
 	"github.com/rs/zerolog"
 )
 
@@ -32,7 +33,6 @@ type WalletRepo interface {
 	FindByUserID(ctx context.Context, user_id uuid.UUID) (entities.Wallet, error)
 	WithdrawUpdate(ctx context.Context, user_id uuid.UUID, amount float32, currency string) (entities.Wallet, error)
 	DepositUpdate(ctx context.Context, user_id uuid.UUID, amount float32, currency string) (entities.Wallet, error)
-	GetWallets(ctx context.Context) ([]entities.Wallet, error)
 	ExchangeUpdate(ctx context.Context, user_id uuid.UUID, amount float32, rate float32, from, to string) (entities.Wallet, error)
 }
 
@@ -41,8 +41,8 @@ type walletRepository struct {
 	log  zerolog.Logger
 }
 
-func NewWalletRepo(pool postgresql.ConnectionPool, log zerolog.Logger) WalletRepo {
-	return &walletRepository{pool: pool, log: logger.WithModule(log, module)}
+func NewWalletRepo(pool postgresql.ConnectionPool) WalletRepo {
+	return &walletRepository{pool: pool, log: logger.WithModule(logger.GetLogger(), module)}
 }
 
 func (r *walletRepository) FindByUserID(ctx context.Context, user_id uuid.UUID) (entities.Wallet, error) {
@@ -65,32 +65,6 @@ func (r *walletRepository) FindByUserID(ctx context.Context, user_id uuid.UUID) 
 		return entities.Wallet{}, err
 	}
 	return wallet, nil
-}
-
-func (r *walletRepository) GetWallets(ctx context.Context) ([]entities.Wallet, error) {
-	var err error
-	connection, err := r.pool.GetConnection(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer connection.Release()
-	var wallets []entities.Wallet
-	rows, err := connection.Query(ctx, queries.GetWallets)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var wallet entities.Wallet
-		err := rows.Scan(
-			&wallet.ID,
-		)
-		if err != nil {
-			continue
-		}
-		wallets = append(wallets, wallet)
-	}
-	return wallets, nil
 }
 
 func (r *walletRepository) DepositUpdate(ctx context.Context, user_id uuid.UUID, amount float32, currency string) (entities.Wallet, error) {
@@ -140,7 +114,7 @@ func (r *walletRepository) WithdrawUpdate(ctx context.Context, user_id uuid.UUID
 			return entities.Wallet{}, err
 		}
 		defer tx.Rollback(ctx)
-		row := tx.QueryRow(ctx, queries.UpdateDepositWallet, user_id, amount, currency)
+		row := tx.QueryRow(ctx, queries.UpdateWithdrawWallet, user_id, amount, currency)
 		err = row.Scan(
 			&wallet.USD,
 			&wallet.RUB,
@@ -200,10 +174,14 @@ func (r *walletRepository) ExchangeUpdate(ctx context.Context, user_id uuid.UUID
 
 func (r *walletRepository) doTransactionWithTries(fn func() (entities.Wallet, error)) (entities.Wallet, error) {
 	var attempts int = 0
-	var err error
 	for {
-		if wallet, err := fn(); err == nil {
+		var err error
+		var wallet entities.Wallet
+		if wallet, err = fn(); err == nil {
 			return wallet, nil
+		}
+		if errors.Is(err, ErrWalletNotEnoughBalance) || errors.Is(err, ErrNoRowsForUpdate) || errors.Is(err, ErrWalletNotFound) {
+			return entities.Wallet{}, err
 		}
 		if pgErr, ok := err.(*pgconn.PgError); ok && pgErr.Code == "40001" {
 			if attempts < maxRetries {

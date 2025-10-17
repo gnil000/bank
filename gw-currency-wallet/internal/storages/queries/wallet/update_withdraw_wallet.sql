@@ -1,1 +1,1 @@
-select * from withdraw_balance($1, $2, $3);
+select usd, rub, eur from withdraw_balance($1, $2, $3);

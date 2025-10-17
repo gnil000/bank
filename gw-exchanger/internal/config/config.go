@@ -38,14 +38,14 @@ var (
 func GetConfig() Config {
 	var config Config
 	if err := decoder.Decode(&config); err != nil {
-		log.Fatal("Config decoding error", err)
+		log.Fatal("Config decoding error ", err)
 	}
 	if envVal, exist := os.LookupEnv(envWalletDB); exist {
 		log.Println("Found database in env")
 		config.WalletDB.ConnectionString = envVal
 	}
 	if err := validate(config); err != nil {
-		log.Fatal("Invalid configuration", err)
+		log.Fatal("Invalid configuration ", err)
 	}
 	return config
 }

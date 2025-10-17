@@ -5,10 +5,16 @@ import (
 	"gw-currency-wallet/internal/models"
 	"gw-currency-wallet/internal/services/wallet"
 	utils_internal "gw-currency-wallet/internal/utils"
+	"gw-currency-wallet/pkg/logger"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/pkg/errors"
+	"github.com/rs/zerolog"
+)
+
+const (
+	wallet_module = "wallet_handler"
 )
 
 var (
@@ -26,10 +32,11 @@ type WalletHandler interface {
 
 type walletHandler struct {
 	walletService wallet.WalletService
+	log           zerolog.Logger
 }
 
 func NewWalletHandler(walletService wallet.WalletService) WalletHandler {
-	return &walletHandler{walletService: walletService}
+	return &walletHandler{walletService: walletService, log: logger.WithModule(logger.GetLogger(), wallet_module)}
 }
 
 func (h *walletHandler) RegisterRoutes(router *gin.RouterGroup) {
@@ -86,16 +93,19 @@ func (h *walletHandler) Get(g *gin.Context) {
 func (h *walletHandler) Deposit(g *gin.Context) {
 	user, err := extractUserFromContext(g)
 	if err != nil {
+		h.log.Error().Err(err).Msg("error extracting user from context")
 		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 	var depositRequest models.DepositBalanceRequest
 	if err := g.ShouldBindJSON(&depositRequest); err != nil {
+		h.log.Error().Err(err).Msg("error parsing body json")
 		g.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	balance, inErr := h.walletService.DepositBalance(g.Request.Context(), user.ID, depositRequest)
 	if inErr != nil {
+		h.log.Error().Err(err).Msg("deposit error")
 		g.AbortWithStatusJSON(inErr.Code, inErr.Message)
 		return
 	}
@@ -116,16 +126,19 @@ func (h *walletHandler) Deposit(g *gin.Context) {
 func (h *walletHandler) Withdraw(g *gin.Context) {
 	user, err := extractUserFromContext(g)
 	if err != nil {
+		h.log.Error().Err(err).Msg("error extracting user from context")
 		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 	var withdrawRequest models.WithdrawBalanceRequest
 	if err := g.ShouldBindJSON(&withdrawRequest); err != nil {
+		h.log.Error().Err(err).Msg("error parsing body json")
 		g.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	balance, inErr := h.walletService.WithdrawBalance(g.Request.Context(), user.ID, withdrawRequest)
 	if inErr != nil {
+		h.log.Error().Err(err).Msg("withdraw error")
 		g.AbortWithStatusJSON(inErr.Code, inErr.Message)
 		return
 	}
@@ -146,16 +159,19 @@ func (h *walletHandler) Withdraw(g *gin.Context) {
 func (h *walletHandler) Exchange(g *gin.Context) {
 	user, err := extractUserFromContext(g)
 	if err != nil {
+		h.log.Error().Err(err).Msg("error extracting user from context")
 		g.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 	var exchangeRequest models.CurrencyExchangeRequest
 	if err := g.ShouldBindJSON(&exchangeRequest); err != nil {
+		h.log.Error().Err(err).Msg("error parsing body json")
 		g.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	balance, inErr := h.walletService.Exchange(g.Request.Context(), user.ID, exchangeRequest)
 	if inErr != nil {
+		h.log.Error().Err(err).Msg("exchange error")
 		g.AbortWithStatusJSON(inErr.Code, inErr.Message)
 		return
 	}

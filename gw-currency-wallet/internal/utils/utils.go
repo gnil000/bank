@@ -14,6 +14,9 @@ type str struct {
 
 const (
 	userKey = "X-Request-ID"
+	RUB     = "RUB"
+	EUR     = "EUR"
+	USD     = "USD"
 )
 
 var (
@@ -30,4 +33,8 @@ func ContextUser(ctx context.Context) (models.User, bool) {
 		return val, ok
 	}
 	return models.User{}, ok
+}
+
+func ValidateCurrency(currency string) bool {
+	return currency == RUB || currency == EUR || currency == USD
 }

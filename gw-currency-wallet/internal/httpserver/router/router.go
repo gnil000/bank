@@ -5,7 +5,6 @@ import (
 	"gw-currency-wallet/internal/services/authorization"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
 )
 
 type HandlerInterface interface {
@@ -19,9 +18,9 @@ func RegisterPublicEndpoints(router *gin.Engine, group string, handlers ...Handl
 	}
 }
 
-func RegisterProtectedEndpoints(router *gin.Engine, group string, authService authorization.AuthService, log zerolog.Logger, handlers ...HandlerInterface) {
+func RegisterProtectedEndpoints(router *gin.Engine, group string, authService authorization.AuthService, handlers ...HandlerInterface) {
 	protected := router.Group(group)
-	protected.Use(middlewares.BearerAuthMiddleware(authService, log))
+	protected.Use(middlewares.BearerAuthMiddleware(authService))
 	for _, handler := range handlers {
 		handler.RegisterRoutes(protected)
 	}

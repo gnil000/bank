@@ -1,7 +1,5 @@
 package models
 
-import "github.com/google/uuid"
-
 const (
 	Operation_type_deposit  = "DEPOSIT"
 	Operation_type_withdraw = "WITHDRAW"
@@ -16,7 +14,7 @@ type Balance struct {
 
 type ChangeBalance struct {
 	RequestID      string                `json:"request_id"`
-	UserID         uuid.UUID             `json:"user_id"`
+	UserID         string                `json:"user_id"`
 	OperationType  string                `json:"operation"`
 	Amount         float32               `json:"amount"`
 	ChangeRequest  ChangeBalanceRequest  `json:"request"`

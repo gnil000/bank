@@ -22,19 +22,16 @@ import (
 	"gw-currency-wallet/pkg/utils"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
 )
 
 var (
-	mainLogger zerolog.Logger
-	cfg        config.Config
+	cfg config.Config
 )
 
 func init() {
 	cfg = config.GetConfig()
 	logger.SetupLogger(cfg.Logging)
-	mainLogger = logger.GetLogger()
-	migrations.Migrate(&cfg.WalletDB, logger.GetLogger())
+	migrations.Migrate(&cfg.WalletDB)
 }
 
 // @title           Wallet API
@@ -62,28 +59,32 @@ func main() {
 
 	pool := postgresql.NewConnectionPool(ctx, cfg.WalletDB)
 	userRepo := repositories.NewUserRepo(pool)
-	walletRepo := repositories.NewWalletRepo(pool, mainLogger)
+	walletRepo := repositories.NewWalletRepo(pool)
 
 	jwtHelper := jwt.NewJWTHelper(cfg.Security)
 
 	currencyClient := clients.NewGrpcClient(cfg.GrpcClient)
-
 	currencyService := currency.NewCurrencyService(currencyClient.GetExchangeClient())
 	userService := user.NewUserService(userRepo)
-	authService := authorization.NewAuthService(jwtHelper, userService, mainLogger)
+	authService := authorization.NewAuthService(jwtHelper, userService)
 	walletService := wallet.NewWalletService(walletRepo, currencyService, notifyService)
 
 	authHandler := handlers.NewAuthHandler(authService)
 	currencyHandler := handlers.NewCurrencyHandler(currencyService)
 	walletHandler := handlers.NewWalletHandler(walletService)
 
-	server.AddMiddleware(middlewares.LogContextMiddleware(mainLogger))
-	server.AddMiddleware(middlewares.BearerAuthMiddleware(authService, mainLogger))
+	server.AddSwagger()
+
+	server.AddMiddleware(middlewares.LogContextMiddleware())
+
+	// SR: этот мидлевар если добавлять вот так он вообще все пути блокирует, хотя логично было бы всё равно его вызывать
+	// и потом настраивать ему пути в чём и была задумка, но что-то не то я сделала и оно так не работает
+	//server.AddMiddleware(middlewares.BearerAuthMiddleware(authService))
 
 	router.RegisterPublicEndpoints(engine, cfg.Version, authHandler)
-	router.RegisterProtectedEndpoints(engine, cfg.Version, authService, mainLogger, currencyHandler, walletHandler)
 
-	server.AddSwagger()
+	// поэтому здесь и подключается мидлвар с бирер
+	router.RegisterProtectedEndpoints(engine, cfg.Version, authService, currencyHandler, walletHandler)
 
 	go producer.Producing(ctx)
 	// SR: уродство, о чём и говорю в начале

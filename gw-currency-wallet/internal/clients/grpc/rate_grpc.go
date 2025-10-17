@@ -18,12 +18,14 @@ const (
 )
 
 func (c *grpcClient) GetExchangeRates(ctx context.Context) (map[string]float32, error) {
+	c.log.Debug().Msg("started exchange rate process in grpc")
 	reqId, _ := utils.ContextRequestID(ctx)
 	md := metadata.New(map[string]string{
 		reqIdKey: reqId,
 	})
 	ctx = metadata.NewOutgoingContext(ctx, md)
 	resp, err := c.client.GetExchangeRates(ctx, &exchange.Empty{})
+	c.log.Debug().Msgf("data got %v", resp.Rates)
 	if err != nil {
 		return nil, err
 	}
@@ -31,6 +33,7 @@ func (c *grpcClient) GetExchangeRates(ctx context.Context) (map[string]float32, 
 }
 
 func (c *grpcClient) GetExchangeRateForCurrency(ctx context.Context, from, to string) (float32, error) {
+	c.log.Debug().Msg("started exchange rate for currency process in grpc")
 	reqId, _ := utils.ContextRequestID(ctx)
 	md := metadata.New(map[string]string{
 		reqIdKey: reqId,

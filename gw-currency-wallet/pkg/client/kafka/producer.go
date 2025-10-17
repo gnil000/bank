@@ -37,8 +37,9 @@ func (p *producer) Producing(ctx context.Context) {
 	}
 	defer conn.Close()
 	err = conn.CreateTopics(kafka.TopicConfig{
-		Topic:         p.cfg.Topic,
-		NumPartitions: p.cfg.Partitions,
+		Topic:             p.cfg.Topic,
+		NumPartitions:     p.cfg.Partitions,
+		ReplicationFactor: p.cfg.ReplicationFactor,
 	})
 	if err != nil {
 		if errors.Is(err, kafka.TopicAlreadyExists) {

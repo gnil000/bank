@@ -1,0 +1,332 @@
+basePath: /api/v1
+definitions:
+  models.AutorizationUserRequest:
+    properties:
+      password:
+        minLength: 8
+        type: string
+      username:
+        minLength: 5
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  models.Balance:
+    properties:
+      EUR:
+        type: number
+      RUB:
+        type: number
+      USD:
+        type: number
+    type: object
+  models.Currency:
+    properties:
+      EUR:
+        type: number
+      RUB:
+        type: number
+      USD:
+        type: number
+    type: object
+  models.CurrencyExchangeRequest:
+    properties:
+      amount:
+        type: number
+      from_currency:
+        type: string
+      to_currency:
+        type: string
+    type: object
+  models.CurrencyExchangeResponse:
+    properties:
+      exchanged_amount:
+        type: number
+      message:
+        type: string
+      new_balance:
+        $ref: '#/definitions/models.Balance'
+    type: object
+  models.DepositBalanceRequest:
+    properties:
+      amount:
+        type: number
+      currency:
+        type: string
+    type: object
+  models.DepositBalanceResponse:
+    properties:
+      message:
+        type: string
+      new_balance:
+        $ref: '#/definitions/models.Balance'
+    type: object
+  models.ErrorResponse:
+    properties:
+      code:
+        type: integer
+      error:
+        type: string
+    type: object
+  models.ExchangeRatesResponse:
+    properties:
+      rates:
+        $ref: '#/definitions/models.Currency'
+    type: object
+  models.GetBalanceResponse:
+    properties:
+      balance:
+        $ref: '#/definitions/models.Balance'
+    type: object
+  models.RegistrationUserRequest:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 8
+        type: string
+      username:
+        minLength: 5
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  models.WithdrawBalanceRequest:
+    properties:
+      amount:
+        type: number
+      currency:
+        type: string
+    type: object
+  models.WithdrawBalanceResponse:
+    properties:
+      message:
+        type: string
+      new_balance:
+        $ref: '#/definitions/models.Balance'
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API для управления кошельком пользователя и обменом валют
+  title: Wallet API
+  version: "1.0"
+paths:
+  /balance:
+    get:
+      description: Возвращает сколько денежных средств находится в каждой валюте
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GetBalanceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      security:
+      - JWT: []
+      summary: Получение баланса пользователя
+      tags:
+      - wallets
+  /exchange:
+    post:
+      consumes:
+      - application/json
+      description: Снятие средств с одной валюты пользователя и пополнение другой
+      parameters:
+      - description: Данные для обмена
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/models.CurrencyExchangeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.CurrencyExchangeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      security:
+      - JWT: []
+      summary: Обмен валют
+      tags:
+      - wallets
+  /exchange/rates:
+    get:
+      description: Возвращает объект курса валют
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.ExchangeRatesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      security:
+      - JWT: []
+      summary: Получение курса валют
+      tags:
+      - currency
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Вход пользователя в систему по логину и паролю. Возвращает jwt
+        токен
+      parameters:
+      - description: Данные для входа пользователя
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.AutorizationUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: JWT токен
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Вход в систему
+      tags:
+      - authentication
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Регистрирует пользователя в системе
+      parameters:
+      - description: Данные для регистрации пользователя
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegistrationUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Регистрация пользователя
+      tags:
+      - authentication
+  /wallet/deposit:
+    post:
+      consumes:
+      - application/json
+      description: Пополняет баланс в конкретной валюте
+      parameters:
+      - description: Данные для пополнения баланса
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/models.DepositBalanceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.DepositBalanceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      security:
+      - JWT: []
+      summary: Пополнение счёта
+      tags:
+      - wallets
+  /wallet/withdraw:
+    post:
+      consumes:
+      - application/json
+      description: Снимает средства с выбранной валюты
+      parameters:
+      - description: Данные для вывода средств
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/models.WithdrawBalanceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.WithdrawBalanceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      security:
+      - JWT: []
+      summary: Вывод средств
+      tags:
+      - wallets
+securityDefinitions:
+  JWT:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

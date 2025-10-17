@@ -4,14 +4,15 @@ create or replace function withdraw_balance(u_id uuid, u_amount numeric, rate nu
 returns wallet as $$
 declare
     current_balance numeric;
+    result wallet;
 begin
 
     case u_from_currency
-        when 'usd' then
+        when 'USD' then
             select usd into current_balance from wallet where user_id = u_id;
-        when 'rub' then
+        when 'RUB' then
             select rub into current_balance from wallet where user_id = u_id;
-        when 'eur' then
+        when 'EUR' then
             select eur into current_balance from wallet where user_id = u_id;
         else
             raise exception 'Unsupported currency: %', u_from_currency
@@ -28,11 +29,11 @@ begin
     end if;
 
     case u_from_currency
-        when 'usd' then
+        when 'USD' then
             update wallet set usd = current_balance - u_amount where user_id = u_id;
-        when 'rub' then
+        when 'RUB' then
             update wallet set rub = current_balance - u_amount where user_id = u_id;
-        when 'eur' then
+        when 'EUR' then
             update wallet set eur = current_balance - u_amount where user_id = u_id;
         else
             raise exception 'Unsupported currency: %', u_from_currency
@@ -40,15 +41,16 @@ begin
     end case;
 
     case u_to_currency
-        when 'usd' then
+        when 'USD' then
             update wallet set usd = u_amount * rate, updated = now(), last_operation = format('exchange from %s to %s', u_from_currency, 'usd') where user_id = u_id;
-        when 'rub' then
+        when 'RUB' then
             update wallet set rub = u_amount * rate, updated = now(), last_operation = format('exchange from %s to %s', u_from_currency, 'rub') where user_id = u_id;
-        when 'eur' then
+        when 'EUR' then
             update wallet set eur = u_amount * rate, updated = now(), last_operation = format('exchange from %s to %s', u_from_currency, 'eur') where user_id = u_id;
     end case;
 
-    return query select USD, RUB, EUR from wallet where user_id = u_id;
+    select * into result from wallet where user_id = u_id;
+    return result;
 end;
 $$ language plpgsql;
 -- +goose statementend

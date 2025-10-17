@@ -62,6 +62,7 @@ func (c *consumer) Start(ctx context.Context) {
 	for _, p := range partitions {
 		go c.consumePartition(ctx, p.ID)
 	}
+	c.log.Info().Msg("succesfully start consuming")
 }
 
 func (c *consumer) Stop(ctx context.Context) {
@@ -82,7 +83,6 @@ func (c *consumer) consumePartition(ctx context.Context, partition int) {
 	reader := kafka.NewReader(kafka.ReaderConfig{
 		Brokers:     c.cfg.Brokers,
 		Topic:       c.cfg.Topic,
-		Partition:   partition,
 		GroupID:     c.cfg.GroupID,
 		StartOffset: c.cfg.StartOffset,
 	})
@@ -102,7 +102,7 @@ func (c *consumer) consumePartition(ctx context.Context, partition int) {
 			time.Sleep(time.Second)
 			continue
 		}
-		c.log.Trace().Str("topic", m.Topic).Str("partition", strconv.Itoa(m.Partition)).Str("key", string(m.Key)).Msg("received message")
 		c.datas <- &ConsumedMessage{key: m.Key, message: m.Value}
+		c.log.Trace().Str("topic", m.Topic).Str("partition", strconv.Itoa(m.Partition)).Str("key", string(m.Key)).Str("msg", string(m.Value)).Msg("received message")
 	}
 }

@@ -3,9 +3,15 @@ package handlers
 import (
 	"gw-currency-wallet/internal/httpserver/router"
 	"gw-currency-wallet/internal/services/currency"
+	"gw-currency-wallet/pkg/logger"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
+)
+
+const (
+	currency_module = "currency_handler"
 )
 
 type CurrencyHandler interface {
@@ -15,14 +21,15 @@ type CurrencyHandler interface {
 
 type currencyHandler struct {
 	currencyService currency.CurrencyService
+	log             zerolog.Logger
 }
 
 func NewCurrencyHandler(currencyService currency.CurrencyService) CurrencyHandler {
-	return &currencyHandler{currencyService: currencyService}
+	return &currencyHandler{currencyService: currencyService, log: logger.WithModule(logger.GetLogger(), currency_module)}
 }
 
 func (h *currencyHandler) RegisterRoutes(router *gin.RouterGroup) {
-	router.POST("/exchange/rates", h.Exchange)
+	router.GET("/exchange/rates", h.Exchange)
 }
 
 // @Summary      Получение курса валют
@@ -38,6 +45,7 @@ func (h *currencyHandler) RegisterRoutes(router *gin.RouterGroup) {
 func (h *currencyHandler) Exchange(g *gin.Context) {
 	exch, err := h.currencyService.ExchangeRate(g.Request.Context())
 	if err != nil {
+		h.log.Error().Str("error", err.Message).Msg("get exchange rate error")
 		g.AbortWithStatusJSON(err.Code, err.Message)
 		return
 	}

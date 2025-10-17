@@ -1,1 +1,1 @@
-select email, hashed_password from users where username = $1;
+select id, email, hashed_password from users where username = $1;

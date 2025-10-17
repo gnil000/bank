@@ -6,7 +6,7 @@ walletDB:
     db_name: gw-notification
     collection: exchanges
 consumer:
-  shutdown_timeout: 15s
+  shutdown_timeout: 3s
   brokers: ["localhost:9092"]
   group_id: gw-group
   topic: gw-notification-topic

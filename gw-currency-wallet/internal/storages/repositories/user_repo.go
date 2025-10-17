@@ -35,7 +35,8 @@ func (r *userRepo) Find(ctx context.Context, username string) (entities.User, er
 	}
 	defer connection.Release()
 	var user entities.User
-	err = connection.QueryRow(ctx, queries.GetUser).Scan(
+	err = connection.QueryRow(ctx, queries.GetUser, username).Scan(
+		&user.ID,
 		&user.Email,
 		&user.HashedPassword,
 	)

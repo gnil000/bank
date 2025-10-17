@@ -30,7 +30,8 @@ func main() {
 
 	currencyService := currency.NewCurrencyService(currencyRepo)
 
-	server := grpcserver.NewGrpcServer(currencyService, cfg.Server)
-
+	server := grpcserver.NewGrpcServer(cfg.Server)
+	handler := grpcserver.NewExchangeHandler(currencyService)
+	server.AddHandler(handler)
 	utils.Run(ctx, server)
 }

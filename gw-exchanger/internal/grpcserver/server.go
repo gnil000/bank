@@ -6,7 +6,6 @@ import (
 	"net"
 	"time"
 
-	"gw-exchanger/internal/services/currency"
 	"gw-exchanger/pkg/logger"
 	exchange "gw-exchanger/pkg/proto"
 
@@ -36,7 +35,7 @@ type grpcServer struct {
 	cfg      GrpcServerConfig
 }
 
-func NewGrpcServer(service currency.CurrencyService, cfg GrpcServerConfig) GrpcServer {
+func NewGrpcServer(cfg GrpcServerConfig) GrpcServer {
 	log := logger.WithModule(logger.GetLogger(), module)
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.Port))
 	if err != nil {

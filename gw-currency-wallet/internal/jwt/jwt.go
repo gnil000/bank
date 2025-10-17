@@ -32,7 +32,7 @@ type JWTHelper struct {
 }
 
 type Claims struct {
-	ID       uuid.UUID
+	UserID   uuid.UUID
 	Username string `json:"username"`
 	Email    string `json:"email"`
 	jwt.RegisteredClaims
@@ -66,7 +66,7 @@ func (helper *JWTHelper) ValidateJWT(tokenString string) (*Claims, error) {
 
 func (helper *JWTHelper) GenerateJWT(user models.User) (string, error) {
 	claims := Claims{
-		ID:       user.ID,
+		UserID:   user.ID,
 		Email:    user.Email,
 		Username: user.Username,
 		RegisteredClaims: jwt.RegisteredClaims{

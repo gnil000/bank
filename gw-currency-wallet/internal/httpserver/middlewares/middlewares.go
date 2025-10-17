@@ -9,18 +9,19 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
 
 	"github.com/rs/xid"
 )
 
 const (
-	reqIdKey = "X-Request-ID"
+	baerer_module = "bearer_middleware"
+	reqIdKey      = "X-Request-ID"
 )
 
-func LogContextMiddleware(log zerolog.Logger) gin.HandlerFunc {
+func LogContextMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		reqID := xid.New().String()
+		log := logger.GetLogger()
 		reqLog := log.With().Str(reqIdKey, reqID).Logger()
 		ctx := logger.ContextWithLogger(c.Request.Context(), reqLog)
 		ctx = utils.ContextWithRequestID(ctx, reqID)
@@ -30,7 +31,8 @@ func LogContextMiddleware(log zerolog.Logger) gin.HandlerFunc {
 	}
 }
 
-func BearerAuthMiddleware(authService authorization.AuthService, log zerolog.Logger) gin.HandlerFunc {
+func BearerAuthMiddleware(authService authorization.AuthService) gin.HandlerFunc {
+	log := logger.WithModule(logger.GetLogger(), baerer_module)
 	return func(c *gin.Context) {
 		headerValue := c.Request.Header.Get("Authorization")
 		if !strings.HasPrefix(headerValue, "Bearer ") {
@@ -44,8 +46,8 @@ func BearerAuthMiddleware(authService authorization.AuthService, log zerolog.Log
 		}
 		token := parts[1]
 		user, err := authService.ValidateBearerToken(c.Request.Context(), token)
-		log.Err(err).Msg("Token validation error")
 		if err != nil {
+			log.Err(err).Msg("Token validation error")
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 			return
 		}
