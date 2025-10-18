@@ -60,6 +60,8 @@
 Для запуска всех сервисов предусмотрен `docker-compose.yml` в папке deploy. Рядом с ним лежит `config.env`.  
 В каждом сервисе в корневой папке лежит свой `Dockerfile`.  
 
+Для `gw-currency-wallet` сгенерируйте и вставьте секретный ключ в `config.yaml` (который лежит в internal\config) https://jwtsecrets.com/  
+
 Запуск через:  
 ```
 docker-compose up -d

@@ -23,7 +23,7 @@ logging:
   enable_file: true
   path_to_file: "gw-currency-wallet.log"
 security:
-  secret_key: aa2e6b5e65d2208f3a8740223fdfdf2c
+  secret_key: 
   ttl: 1h
 grpc_client:
   host: gw-exchanger
