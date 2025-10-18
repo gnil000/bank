@@ -1,0 +1,81 @@
+services:
+  gw-currency-wallet:
+    build:
+      context: ../gw-currency-wallet
+      dockerfile: Dockerfile
+    container_name: gw-currency-wallet
+    env_file:
+      - ./config.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres-wallet
+      - broker
+    restart: always
+
+  gw-exchanger:
+    build:
+      context: ../gw-exchanger
+      dockerfile: Dockerfile
+    container_name: gw-exchanger
+    env_file:
+      - ./config.env
+    ports:
+      - "8081:50051"
+    depends_on:
+      - postgres-wallet
+    restart: always
+
+  gw-notification:
+    build:
+      context: ../gw-notification
+      dockerfile: Dockerfile
+    container_name: gw-notification
+    env_file:
+      - ./config.env
+    ports:
+      - "8085:8080"
+    depends_on:
+      - mongodb
+      - broker
+    restart: always
+
+  postgres-wallet:
+    image: postgres:15
+    container_name: postgres-wallet
+    env_file:
+      - ./config.env
+    volumes:
+      - postgres_data_wallet:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+    volumes:
+      - mongo_data:/data/db
+
+  broker:
+    image: confluentinc/confluent-local:7.4.1
+    hostname: broker
+    container_name: broker
+    ports:
+      - "8082:8082"
+      - "9092:9092"
+      - "9101:9101"
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://broker:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@broker:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://broker:29092,CONTROLLER://broker:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+
+
+volumes:
+  mongo_data:
+  postgres_data_wallet:

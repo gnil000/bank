@@ -105,6 +105,7 @@ func (s *walletService) DepositBalance(ctx context.Context, user_id uuid.UUID, d
 		s.log.Info().Msg("the payment transaction result has been sent to the notification service")
 	}
 	s.log.Info().Msg("the deposit payment transaction has been processed")
+	wallet.Message = "Account topped up successfully"
 	return wallet, nil
 }
 
@@ -150,6 +151,7 @@ func (s *walletService) WithdrawBalance(ctx context.Context, user_id uuid.UUID, 
 		s.log.Info().Msg("the payment transaction result has been sent to the notification service")
 	}
 	s.log.Info().Msg("the withdraw payment transaction has been processed")
+	wallet.Message = "Withdrawal successful"
 	return wallet, nil
 }
 
@@ -195,29 +197,15 @@ func (s *walletService) Exchange(ctx context.Context, user_id uuid.UUID, exchang
 		}
 	}
 	wallet.Amount = rate * exchangeReq.Amount
+	// SR: мне не нравится, что код проверки на нижний порог для отправки в нотификатор проверяется в каждом методе
+	// По идее должен быть какой-то компонент, который после выполнения метода проверит сколько там было денег и отправит если нужно
+	// и подключить этот компонент к нужным методам
 	if exchangeReq.Amount >= threshold {
 		reqId, _ := utils.ContextRequestID(ctx)
 		s.notificatorService.Notificate(ctx, models.ExchangeResult(reqId, user_id, exchangeReq, wallet))
 		s.log.Info().Msg("the payment transaction result has been sent to the notification service")
 	}
 	s.log.Info().Msg("the exchange payment transaction has been processed")
+	wallet.Message = "Exchange successful"
 	return wallet, nil
 }
-
-// func (s *walletService) GetWallets(ctx context.Context) ([]models.GetWalletsResponse, *models.ErrorResponse) {
-// 	var wallets []models.GetWalletsResponse
-// 	walletEntities, err := s.walletRepo.GetWallets(ctx)
-// 	if err != nil {
-// 		return nil, &models.ErrorResponse{
-// 			Code:    http.StatusInternalServerError,
-// 			Message: "internal server error",
-// 		}
-// 	}
-// 	if err = copier.Copy(&wallets, &walletEntities); err != nil {
-// 		return nil, &models.ErrorResponse{
-// 			Code:    http.StatusInternalServerError,
-// 			Message: "internal server error",
-// 		}
-// 	}
-// 	return wallets, nil
-// }

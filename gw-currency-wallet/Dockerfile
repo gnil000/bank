@@ -1,28 +1,21 @@
-# Start from the official Golang image
-FROM golang:1.21-alpine AS builder
+FROM golang:alpine AS builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Copy go mod and sum files
-COPY go.mod go.sum ./
-RUN go mod download
+ADD go.mod .
+ADD go.sum .
 
-# Copy the source code
 COPY . .
+COPY ./vendor/. ./vendor/.
+# COPY config.yaml /build/config.yaml
 
-# Build the Go server
-RUN go build -o server .
 
-# Use a minimal image for running
-FROM alpine:latest
+RUN go build -o main ./cmd/main.go
 
-WORKDIR /app
+FROM alpine
 
-# Copy the built binary from builder
-COPY --from=builder /app/server .
+WORKDIR /build
 
-# Expose port (change 8080 if your server uses a different port)
-EXPOSE 8080
+COPY --from=builder /build/main /main
 
-# Start the Go server
-CMD ["./server"]
+CMD ["/main"]

@@ -38,7 +38,7 @@ type Config struct {
 // но держать config.yaml в internal мне кажется странным
 // поэтому тут некрасивый эмбед путь
 var (
-	//go:embed ..\..\config.yaml
+	//go:embed config.yaml
 	file    string
 	decoder = yaml.NewDecoder(strings.NewReader(file))
 )

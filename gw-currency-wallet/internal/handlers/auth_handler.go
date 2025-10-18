@@ -58,7 +58,7 @@ func (h *authHandler) Registration(g *gin.Context) {
 		g.AbortWithStatusJSON(inError.Code, inError)
 		return
 	}
-	g.Status(http.StatusOK)
+	g.JSON(http.StatusOK, gin.H{"message": "User registered successfully"})
 }
 
 // @Summary      Вход в систему
@@ -84,5 +84,5 @@ func (h *authHandler) Login(g *gin.Context) {
 		g.AbortWithStatusJSON(inError.Code, inError)
 		return
 	}
-	g.String(http.StatusOK, token)
+	g.JSON(http.StatusOK, gin.H{"token": token})
 }

@@ -2,12 +2,12 @@ app: gw-notification
 stack: consumer-service
 version: v1
 walletDB:
-    url: mongodb://root:root@localhost:27017
+    url: mongodb://root:root@mongodb:27017
     db_name: gw-notification
     collection: exchanges
 consumer:
   shutdown_timeout: 3s
-  brokers: ["localhost:9092"]
+  brokers: ["broker:29092"]
   group_id: gw-group
   topic: gw-notification-topic
   start_offset: -2

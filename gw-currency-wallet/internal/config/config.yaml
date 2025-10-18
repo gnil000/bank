@@ -1,0 +1,37 @@
+app: gw-currency-wallet
+stack: api
+version: api/v1
+walletDB:
+  conn_string: "postgres://admin:admin@postgres-wallet:5432/Bank"
+  use_pgbouncer: true
+  pool_min_conns: 2
+  pool_max_conns: 5
+  pool_health_check_period: 10s
+  shutdown_timeout: 10s
+  warmup: true
+server:
+  port: 8080
+  read_header_timeout: 5s
+  read_timeout: 15s
+  write_timeout: 15s
+  idle_timeout: 15s
+  shutdown_timeout: 3s
+logging:
+  level: -1
+  pretty: true
+  enable_console: true
+  enable_file: true
+  path_to_file: "gw-currency-wallet.log"
+security:
+  secret_key: aa2e6b5e65d2208f3a8740223fdfdf2c
+  ttl: 1h
+grpc_client:
+  host: gw-exchanger
+  port: 50051
+notificator:
+  chanel_size: 100
+kafka_producer:
+  brokers: ["broker:29092"]
+  topic: gw-notification-topic
+  partitions: 7
+  replication_factor: 1

@@ -3,6 +3,7 @@ package config
 import (
 	_ "embed"
 	"errors"
+	"fmt"
 	"gw-notification/pkg/clients/kafka"
 	"gw-notification/pkg/clients/mongo"
 	"gw-notification/pkg/logger"
@@ -14,7 +15,7 @@ import (
 )
 
 const (
-	envWalletDB = "PG_WALLET"
+	envExchangeDB = "MONGO_EXCHANGE_DB"
 )
 
 type Config struct {
@@ -30,7 +31,7 @@ type Config struct {
 // но держать config.yaml в internal мне кажется странным
 // поэтому тут некрасивый эмбед путь
 var (
-	//go:embed ..\..\config.yaml
+	//go:embed config.yaml
 	file    string
 	decoder = yaml.NewDecoder(strings.NewReader(file))
 )
@@ -40,7 +41,7 @@ func GetConfig() Config {
 	if err := decoder.Decode(&config); err != nil {
 		log.Fatal("Config decoding error", err)
 	}
-	if envVal, exist := os.LookupEnv(envWalletDB); exist {
+	if envVal, exist := os.LookupEnv(envExchangeDB); exist {
 		log.Println("Found database in env")
 		config.WalletDB.Url = envVal
 	}
@@ -51,6 +52,7 @@ func GetConfig() Config {
 }
 
 func validate(cfg Config) error {
+	fmt.Println(cfg.WalletDB.Url)
 	switch {
 	case cfg.WalletDB.Url == "":
 		return errors.New("wallet db connection string is empty")

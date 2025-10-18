@@ -2,7 +2,7 @@ app: gw-currency-wallet
 stack: api
 version: api/v1
 walletDB:
-  conn_string: "postgres://admin:admin@localhost:5432/Bank"
+  conn_string: "postgres://admin:admin@postgres-wallet:5432/Bank"
   use_pgbouncer: true
   pool_min_conns: 2
   pool_max_conns: 5
@@ -26,12 +26,12 @@ security:
   secret_key: aa2e6b5e65d2208f3a8740223fdfdf2c
   ttl: 1h
 grpc_client:
-  host: localhost
+  host: gw-exchanger
   port: 50051
 notificator:
   chanel_size: 100
 kafka_producer:
-  brokers: ["localhost:9092"]
+  brokers: ["broker:29092"]
   topic: gw-notification-topic
   partitions: 7
   replication_factor: 1
